@@ -62,7 +62,6 @@
             padding: 0 12px;
         }
 
-        /* Dashboard Stats Grid */
         .stats-grid {
             display: grid;
             grid-template-columns: 1fr 1fr;
@@ -102,7 +101,6 @@
             letter-spacing: 0.5px;
         }
 
-        /* Dashboard Action Tabs */
         .action-grid {
             display: grid;
             grid-template-columns: 1fr 1fr;
@@ -253,22 +251,38 @@
 
         .worker-card {
             background: white;
-            border-radius: 10px;
-            padding: 12px;
+            border-radius: 12px;
+            padding: 14px;
             box-shadow: 0 2px 6px rgba(0,0,0,0.06);
             display: flex;
             align-items: center;
-            gap: 12px;
+            gap: 14px;
             border-left: 4px solid var(--primary);
         }
 
         .worker-img {
-            width: 75px;
-            height: 75px;
-            border-radius: 8px;
+            width: 82px;
+            height: 82px;
+            border-radius: 10px;
             object-fit: cover;
             border: 1px solid #cbd5e1;
             background: #e2e8f0;
+            flex-shrink: 0;
+        }
+
+        .no-photo-box {
+            width: 82px;
+            height: 82px;
+            border-radius: 10px;
+            border: 1px solid #cbd5e1;
+            background: #e2e8f0;
+            color: #475569;
+            font-size: 12px;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
             flex-shrink: 0;
         }
 
@@ -283,9 +297,10 @@
         }
 
         .badges-row {
-            margin-top: 4px;
+            margin-top: 6px;
             display: flex;
-            flex-wrap: wrap;
+            flex-direction: column;
+            align-items: flex-start;
             gap: 6px;
         }
 
@@ -295,7 +310,7 @@
             color: var(--primary-dark);
             font-weight: 700;
             font-size: 12px;
-            padding: 2px 8px;
+            padding: 3px 9px;
             border-radius: 6px;
             border: 1px solid #99f6e4;
         }
@@ -304,7 +319,7 @@
             display: inline-block;
             font-weight: 700;
             font-size: 12px;
-            padding: 2px 8px;
+            padding: 3px 9px;
             border-radius: 6px;
         }
 
@@ -324,11 +339,13 @@
             display: flex;
             flex-direction: column;
             gap: 6px;
+            min-width: 72px;
         }
 
         .worker-actions .btn {
-            padding: 6px 10px;
+            padding: 7px 10px;
             font-size: 12px;
+            width: 100%;
         }
 
         .empty-msg {
@@ -341,7 +358,6 @@
             border: 1px dashed #cbd5e1;
         }
 
-        /* Views */
         .view-section {
             display: none;
         }
@@ -350,7 +366,6 @@
             display: block;
         }
 
-        /* Toast Notification */
         #toast {
             visibility: hidden;
             min-width: 240px;
@@ -384,7 +399,6 @@
             to { bottom: 60px; opacity: 0; }
         }
 
-        /* Bottom Navigation Bar */
         .bottom-nav {
             position: fixed;
             bottom: 0;
@@ -442,7 +456,6 @@
 </header>
 
 <div class="container">
-    <!-- Dashboard Stats -->
     <div class="stats-grid no-print">
         <div class="stat-card">
             <div class="stat-value" id="totalWorkersCount">0</div>
@@ -454,7 +467,6 @@
         </div>
     </div>
 
-    <!-- Top Switcher Buttons -->
     <div class="action-grid no-print">
         <button class="tab-btn active" id="btnTabList" onclick="switchTab('list')">
             👥 Registered Workers
@@ -464,7 +476,6 @@
         </button>
     </div>
 
-    <!-- Registered Workers View -->
     <div id="listView" class="view-section active">
         <div class="toolbar no-print">
             <input type="text" id="searchInput" placeholder="Search by name, CNIC, mobile, designation, or ration card..." onkeyup="renderWorkers()">
@@ -480,7 +491,6 @@
         <div class="worker-grid" id="workerList"></div>
     </div>
 
-    <!-- Add / Edit Worker View -->
     <div id="addView" class="view-section no-print">
         <div class="card">
             <h2 id="formTitle">Add New Worker</h2>
@@ -538,7 +548,6 @@
     </div>
 </div>
 
-<!-- Bottom App Navigation -->
 <nav class="bottom-nav no-print">
     <button class="nav-item active" id="navList" onclick="switchTab('list')">
         <span class="nav-icon">👥</span>
@@ -564,7 +573,15 @@
     let workers = JSON.parse(localStorage.getItem('uc33_workers')) || [];
     let currentPhotoData = '';
 
-    // Load data from URL hash link if shared
+    function escapeHtml(str) {
+        return String(str || '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    }
+
     function loadFromSharedLink() {
         try {
             if (window.location.hash && window.location.hash.startsWith('#data=')) {
@@ -572,7 +589,26 @@
                 const decodedStr = decodeURIComponent(escape(atob(decodeURIComponent(encoded))));
                 const sharedWorkers = JSON.parse(decodedStr);
                 if (Array.isArray(sharedWorkers) && sharedWorkers.length > 0) {
-                    workers = sharedWorkers;
+                    const existingMap = new Map();
+                    workers.forEach(w => {
+                        const key = `${w.cnic || ''}|${w.name || ''}`;
+                        existingMap.set(key, w);
+                    });
+
+                    workers = sharedWorkers.map(sw => {
+                        const key = `${sw.cnic || ''}|${sw.name || ''}`;
+                        const prev = existingMap.get(key);
+                        return {
+                            name: sw.name || '',
+                            fatherName: sw.fatherName || '',
+                            cnic: sw.cnic || '',
+                            mobile: sw.mobile || '',
+                            designation: sw.designation || '',
+                            rationCard: sw.rationCard || 'No',
+                            photo: sw.photo || (prev && prev.photo) || ''
+                        };
+                    });
+
                     localStorage.setItem('uc33_workers', JSON.stringify(workers));
                     showToast('Shared worker data loaded!');
                 }
@@ -583,7 +619,6 @@
     }
 
     function generateShareLink() {
-        // Strip heavy base64 images to keep link compact and shareable via WhatsApp
         const compactWorkers = workers.map(w => ({
             name: w.name,
             fatherName: w.fatherName,
@@ -758,22 +793,24 @@
 
         filtered.forEach((worker) => {
             const realIndex = workers.indexOf(worker);
-            const imgSrc = worker.photo || 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="80" height="80"><rect width="80" height="80" fill="%23cbd5e1"/><text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" fill="%23475569" font-size="11" font-family="Arial">No Photo</text></svg>';
+            const photoHtml = worker.photo
+                ? `<img src="${worker.photo}" class="worker-img" alt="Worker Photo">`
+                : `<div class="no-photo-box">No Photo</div>`;
             const rcVal = worker.rationCard || 'N/A';
             const rcClass = rcVal === 'Yes' ? 'ration-yes' : 'ration-no';
 
             const card = document.createElement('div');
             card.className = 'worker-card';
             card.innerHTML = `
-                <img src="${imgSrc}" class="worker-img" alt="Worker Photo">
+                ${photoHtml}
                 <div class="worker-info">
-                    <div><strong>Name:</strong> ${worker.name}</div>
-                    <div><strong>Father:</strong> ${worker.fatherName}</div>
-                    <div><strong>CNIC:</strong> ${worker.cnic}</div>
-                    <div><strong>Mobile:</strong> ${worker.mobile || 'N/A'}</div>
+                    <div><strong>Name:</strong> ${escapeHtml(worker.name)}</div>
+                    <div><strong>Father:</strong> ${escapeHtml(worker.fatherName)}</div>
+                    <div><strong>CNIC:</strong> ${escapeHtml(worker.cnic)}</div>
+                    <div><strong>Mobile:</strong> ${escapeHtml(worker.mobile || 'N/A')}</div>
                     <div class="badges-row">
-                        <span class="designation-badge">${worker.designation || 'N/A'}</span>
-                        <span class="ration-badge ${rcClass}">Ration Card: ${rcVal}</span>
+                        <span class="designation-badge">${escapeHtml(worker.designation || 'N/A')}</span>
+                        <span class="ration-badge ${rcClass}">Ration Card: ${escapeHtml(rcVal)}</span>
                     </div>
                 </div>
                 <div class="worker-actions no-print">
@@ -821,7 +858,6 @@
         }
     }
 
-    // Initial load: Check shared link first, then render dashboard
     loadFromSharedLink();
     renderWorkers();
 </script>
